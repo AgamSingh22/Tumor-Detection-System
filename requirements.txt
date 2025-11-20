@@ -1,0 +1,7 @@
+Flask
+tensorflow
+numpy
+Pillow
+web3
+py-solc-x
+kaggle

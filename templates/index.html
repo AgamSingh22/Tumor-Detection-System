@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brain Tumor Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Brain Tumor Detection & Verification</h1>
+            <p>Upload an MRI scan to classify the tumor type. Each prediction is immutably logged on a local blockchain.</p>
+        </header>
+
+        <main>
+            <div class="card" id="upload-card">
+                <h2>Upload MRI Image</h2>
+                <form id="upload-form" enctype="multipart/form-data">
+                    <div class="file-input-wrapper">
+                        <input type="file" id="file-input" name="file" accept="image/jpeg, image/png" required>
+                        <label for="file-input" class="file-input-label">
+                            <span id="file-name">Choose a file...</span>
+                        </label>
+                    </div>
+                    <button type="submit" id="submit-btn">Predict</button>
+                </form>
+            </div>
+
+            <div id="loading-spinner" class="spinner" style="display: none;"></div>
+
+            <div class="card result-card" id="result-card" style="display: none;">
+                <h2>Prediction Result</h2>
+                <div class="result-content">
+                    <p><strong>Diagnosis:</strong> <span id="prediction-label"></span></p>
+                    <p><strong>Confidence:</strong> <span id="confidence-score"></span></p>
+                </div>
+                <div class="blockchain-verification">
+                    <h3>Blockchain Verification Receipt</h3>
+                    <p><strong>User ID:</strong> <span id="user-id"></span></p>
+                    <p><strong>Image SHA-256 Hash:</strong> <span id="image-hash"></span></p>
+                    <p><strong>Transaction Hash:</strong> <span id="tx-hash"></span></p>
+                </div>
+            </div>
+
+            <div class="card error-card" id="error-card" style="display: none;">
+                <h2>Error</h2>
+                <p id="error-message"></p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const form = document.getElementById('upload-form');
+        const fileInput = document.getElementById('file-input');
+        const fileNameSpan = document.getElementById('file-name');
+        const submitBtn = document.getElementById('submit-btn');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const resultCard = document.getElementById('result-card');
+        const errorCard = document.getElementById('error-card');
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                fileNameSpan.textContent = fileInput.files[0].name;
+            } else {
+                fileNameSpan.textContent = 'Choose a file...';
+            }
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Hide previous results and show spinner
+            resultCard.style.display = 'none';
+            errorCard.style.display = 'none';
+            loadingSpinner.style.display = 'block';
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Analyzing...';
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    displayResults(data);
+                } else {
+                    displayError(data.error || 'An unknown error occurred.');
+                }
+
+            } catch (error) {
+                displayError('Failed to connect to the server. Please ensure it is running.');
+            } finally {
+                // Hide spinner and re-enable button
+                loadingSpinner.style.display = 'none';
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Predict';
+            }
+        });
+
+        function displayResults(data) {
+            document.getElementById('prediction-label').textContent = data.prediction;
+            document.getElementById('confidence-score').textContent = data.confidence;
+            document.getElementById('user-id').textContent = data.blockchain_receipt.userId;
+            document.getElementById('image-hash').textContent = data.blockchain_receipt.imageHash;
+            document.getElementById('tx-hash').textContent = data.blockchain_receipt.transactionHash;
+            
+            resultCard.style.display = 'block';
+        }
+
+        function displayError(message) {
+            document.getElementById('error-message').textContent = message;
+            errorCard.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

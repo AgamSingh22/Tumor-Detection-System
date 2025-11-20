@@ -1,0 +1,128 @@
+{
+    "abi": [
+        {
+            "anonymous": false,
+            "inputs": [
+                {
+                    "indexed": true,
+                    "internalType": "uint256",
+                    "name": "recordId",
+                    "type": "uint256"
+                },
+                {
+                    "indexed": false,
+                    "internalType": "string",
+                    "name": "userId",
+                    "type": "string"
+                },
+                {
+                    "indexed": false,
+                    "internalType": "string",
+                    "name": "fileHash",
+                    "type": "string"
+                },
+                {
+                    "indexed": false,
+                    "internalType": "string",
+                    "name": "predictionLabel",
+                    "type": "string"
+                },
+                {
+                    "indexed": false,
+                    "internalType": "uint256",
+                    "name": "timestamp",
+                    "type": "uint256"
+                },
+                {
+                    "indexed": false,
+                    "internalType": "bytes32",
+                    "name": "transactionHash",
+                    "type": "bytes32"
+                }
+            ],
+            "name": "PredictionLogged",
+            "type": "event"
+        },
+        {
+            "inputs": [],
+            "name": "getPredictionCount",
+            "outputs": [
+                {
+                    "internalType": "uint256",
+                    "name": "",
+                    "type": "uint256"
+                }
+            ],
+            "stateMutability": "view",
+            "type": "function"
+        },
+        {
+            "inputs": [
+                {
+                    "internalType": "string",
+                    "name": "_userId",
+                    "type": "string"
+                },
+                {
+                    "internalType": "string",
+                    "name": "_fileHash",
+                    "type": "string"
+                },
+                {
+                    "internalType": "string",
+                    "name": "_predictionLabel",
+                    "type": "string"
+                },
+                {
+                    "internalType": "bytes32",
+                    "name": "_transactionHash",
+                    "type": "bytes32"
+                }
+            ],
+            "name": "logPrediction",
+            "outputs": [],
+            "stateMutability": "nonpayable",
+            "type": "function"
+        },
+        {
+            "inputs": [
+                {
+                    "internalType": "uint256",
+                    "name": "",
+                    "type": "uint256"
+                }
+            ],
+            "name": "predictions",
+            "outputs": [
+                {
+                    "internalType": "string",
+                    "name": "userId",
+                    "type": "string"
+                },
+                {
+                    "internalType": "string",
+                    "name": "fileHash",
+                    "type": "string"
+                },
+                {
+                    "internalType": "string",
+                    "name": "predictionLabel",
+                    "type": "string"
+                },
+                {
+                    "internalType": "uint256",
+                    "name": "timestamp",
+                    "type": "uint256"
+                },
+                {
+                    "internalType": "bytes32",
+                    "name": "transactionHash",
+                    "type": "bytes32"
+                }
+            ],
+            "stateMutability": "view",
+            "type": "function"
+        }
+    ],
+    "address": "0x22d91AC51279b8C7E583EAeE561F7C0486eA3490"
+}
