@@ -6,6 +6,105 @@
     <title>Brain Tumor Detection</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Minimal custom styles for aesthetics if style.css is missing */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+        }
+        header h1 {
+            color: #1a202c;
+            font-weight: 700;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+            margin-top: 20px;
+        }
+        .file-input-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        #file-input {
+            width: 0.1px;
+            height: 0.1px;
+            opacity: 0;
+            overflow: hidden;
+            position: absolute;
+            z-index: -1;
+        }
+        .file-input-label {
+            cursor: pointer;
+            border: 2px solid #4f46e5;
+            color: #4f46e5;
+            padding: 10px 15px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .file-input-label:hover {
+            background-color: #f0f0ff;
+        }
+        #submit-btn {
+            background-color: #4f46e5;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-weight: 600;
+            width: 100%;
+        }
+        #submit-btn:disabled {
+            background-color: #a5b4fc;
+            cursor: not-allowed;
+        }
+        .result-content, .blockchain-verification {
+            text-align: left;
+            margin-top: 15px;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+        .blockchain-verification h3 {
+            color: #3b82f6;
+            margin-bottom: 10px;
+        }
+        .result-card p {
+            word-wrap: break-word;
+        }
+        .error-card {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #4f46e5;
+            animation: spin 1s ease infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
 </head>
 <body>
     <div class="container">
@@ -87,16 +186,28 @@
                     body: formData
                 });
 
+                // Check if the response is valid JSON before parsing
+                const contentType = response.headers.get("content-type");
+                if (!contentType || !contentType.includes("application/json")) {
+                    // This handles cases where the server returns non-JSON (like raw HTML)
+                    throw new Error("Server returned non-JSON response. Check server logs.");
+                }
+
                 const data = await response.json();
 
                 if (response.ok) {
                     displayResults(data);
                 } else {
-                    displayError(data.error || 'An unknown error occurred.');
+                    // Display error message from server's JSON response
+                    displayError(data.error || 'An unknown error occurred during prediction.');
                 }
 
             } catch (error) {
-                displayError('Failed to connect to the server. Please ensure it is running.');
+                // This catches network failures, JSON parsing errors, and the custom error above
+                const message = error.message.includes("Failed to fetch") 
+                              ? 'Failed to connect to the server. Please ensure the Python server is running and accessible.' 
+                              : `An application error occurred: ${error.message}`;
+                displayError(message);
             } finally {
                 // Hide spinner and re-enable button
                 loadingSpinner.style.display = 'none';
@@ -108,6 +219,8 @@
         function displayResults(data) {
             document.getElementById('prediction-label').textContent = data.prediction;
             document.getElementById('confidence-score').textContent = data.confidence;
+            
+            // Access nested blockchain data correctly
             document.getElementById('user-id').textContent = data.blockchain_receipt.userId;
             document.getElementById('image-hash').textContent = data.blockchain_receipt.imageHash;
             document.getElementById('tx-hash').textContent = data.blockchain_receipt.transactionHash;

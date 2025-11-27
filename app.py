@@ -1,7 +1,7 @@
 import os
 import json
 import hashlib
-from flask import Flask, render_template, request, jsonify # jsonify is now used!
+from flask import Flask, render_template, request, jsonify
 from werkzeug.utils import secure_filename
 from web3 import Web3
 from eth_account import Account
@@ -20,7 +20,7 @@ CONTRACT_INFO_PATH = "contract_info.json"
 
 # ⚠️ IMPORTANT: This private key MUST MATCH the one you used in deploy_contract.py
 # ⚠️ It must belong to an account on your CURRENTLY running Ganache instance.
-PRIVATE_KEY = "0xebb2c998ac8efd94ea4d080593dc60915ba84df3f9b6e4f694b2bb30b67e16ec"
+PRIVATE_KEY = "0x02672474afbff8028d509c00a398ef88c027ca68b7951279a4ba317a1ce4d5fa"
 
 # --- Flask App Initialization ---
 app = Flask(__name__)
@@ -73,15 +73,13 @@ def get_file_hash(filepath):
 @app.route("/", methods=["GET"])
 def index():
     """Renders the main upload page."""
-    # We still use render_template for the initial GET request
     return render_template("index.html")
 
 @app.route("/predict", methods=["POST"])
 def predict():
     """Handles image upload, prediction, and blockchain logging."""
     if model is None or contract_address is None:
-        # Return JSON error for JavaScript handling
-        return jsonify({"error": "Server is not properly configured. Check server logs."}), 500
+        return jsonify({"error": "Server is not properly configured. Check server logs for missing files."}), 500
 
     if "file" not in request.files:
         return jsonify({"error": "No file part in the request."}), 400
@@ -91,88 +89,87 @@ def predict():
         return jsonify({"error": "No file selected."}), 400
 
     if file and allowed_file(file.filename):
+        # Save file
         filename = secure_filename(file.filename)
         filepath = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+        file.save(filepath)
+
+        # --- Image Preprocessing and Prediction ---
+        img = image.load_img(filepath, target_size=(150, 150))
+        img_array = image.img_to_array(img)
+        img_array = np.expand_dims(img_array, axis=0)
+        img_array /= 255.0
+
+        predictions = model.predict(img_array, verbose=0) # Added verbose=0 for cleaner logs
+        predicted_class_index = np.argmax(predictions[0])
+        class_labels = ["glioma", "meningioma", "notumor", "pituitary"]
+        predicted_class = class_labels[predicted_class_index]
+        confidence = float(np.max(predictions[0])) * 100
+
+        # --- Log prediction to blockchain ---
+        blockchain_tx_hash = "NOT LOGGED: Check connection"
+        file_hash = get_file_hash(filepath)
+        user_id = "user-001" # Example user ID
         
         try:
-            file.save(filepath)
+            print("✍️ Logging prediction to the blockchain...")
+            w3 = Web3(Web3.HTTPProvider(GANACHE_URL))
+            if not w3.is_connected():
+                raise ConnectionError("Could not connect to Ganache.")
 
-            # --- Image Preprocessing and Prediction ---
-            img = image.load_img(filepath, target_size=(150, 150))
-            img_array = image.img_to_array(img)
-            img_array = np.expand_dims(img_array, axis=0)
-            img_array /= 255.0
+            # Get deployer account from private key
+            deployer_account = Account.from_key(PRIVATE_KEY)
+            deployer_address = deployer_account.address
 
-            predictions = model.predict(img_array)
-            predicted_class_index = np.argmax(predictions[0])
-            class_labels = ["glioma", "meningioma", "notumor", "pituitary"]
-            predicted_class = class_labels[predicted_class_index]
-            confidence = float(np.max(predictions[0])) * 100
+            contract = w3.eth.contract(address=contract_address, abi=abi)
+            
+            # Convert file_hash to bytes32 for the contract
+            hash_bytes32 = w3.to_bytes(hexstr=file_hash)
 
-            # --- Log prediction to blockchain ---
-            blockchain_tx_hash = "FAILED: Check server logs."
-            user_id = "user-001" # Example user ID
-            file_hash = get_file_hash(filepath)
-
-            try:
-                print("✍️ Logging prediction to the blockchain...")
-                w3 = Web3(Web3.HTTPProvider(GANACHE_URL))
-                if not w3.is_connected():
-                    raise ConnectionError("Could not connect to Ganache.")
-
-                # Get deployer account from private key
-                deployer_account = Account.from_key(PRIVATE_KEY)
-                deployer_address = deployer_account.address
-
-                contract = w3.eth.contract(address=contract_address, abi=abi)
-                
-                # --- FIX FOR MISMATCHEDABI ERROR ---
-                tx_hash_bytes32 = w3.to_bytes(hexstr=file_hash)
-
-                # Build the transaction
-                nonce = w3.eth.get_transaction_count(deployer_address)
-                txn = contract.functions.logPrediction(
-                    user_id, 
-                    file_hash, 
-                    predicted_class, 
-                    tx_hash_bytes32
-                ).build_transaction({
-                    'chainId': w3.eth.chain_id,
-                    'gas': 2000000,
-                    'gasPrice': w3.eth.gas_price,
-                    'from': deployer_address,
-                    'nonce': nonce,
-                })
-
-                signed_txn = w3.eth.account.sign_transaction(txn, private_key=PRIVATE_KEY)
-                tx_hash = w3.eth.send_raw_transaction(signed_txn.raw_transaction)
-                
-                print("⏳ Waiting for transaction receipt...")
-                tx_receipt = w3.eth.wait_for_transaction_receipt(tx_hash)
-                
-                blockchain_tx_hash = tx_receipt.transactionHash.hex()
-                print(f"✅ Successfully logged. Tx Hash: {blockchain_tx_hash}")
-
-            except Exception as e:
-                print(f"❌ Blockchain logging failed! ERROR TYPE: {type(e).__name__} ERROR DETAILS: {e}")
-                
-            # --- SUCCESS RETURN: Return JSON for JavaScript to process ---
-            return jsonify({
-                "prediction": predicted_class.capitalize(),
-                "confidence": f"{confidence:.2f}%", # Added % here for consistency
-                "image_file": filename,
-                "blockchain_receipt": {
-                    "userId": user_id,
-                    "imageHash": file_hash,
-                    "transactionHash": blockchain_tx_hash
-                }
+            # Build the transaction
+            nonce = w3.eth.get_transaction_count(deployer_address)
+            txn = contract.functions.logPrediction(
+                user_id, 
+                file_hash, 
+                predicted_class,
+                hash_bytes32 
+            ).build_transaction({
+                'chainId': w3.eth.chain_id,
+                'gas': 2000000,
+                'gasPrice': w3.eth.gas_price,
+                'from': deployer_address,
+                'nonce': nonce,
             })
 
-        except Exception as e:
-            # Catch file save errors, prediction errors, etc.
-            return jsonify({"error": f"An unexpected processing error occurred: {type(e).__name__}"}), 500
+            signed_txn = w3.eth.account.sign_transaction(txn, private_key=PRIVATE_KEY)
+            tx_hash = w3.eth.send_raw_transaction(signed_txn.raw_transaction)
+            
+            print("⏳ Waiting for transaction receipt...")
+            tx_receipt = w3.eth.wait_for_transaction_receipt(tx_hash)
+            
+            blockchain_tx_hash = tx_receipt.transactionHash.hex()
+            print(f"✅ Successfully logged. Tx Hash: {blockchain_tx_hash}")
 
-    return jsonify({"error": "File type not allowed."}), 400
+        except Exception as e:
+            print(f"❌ Blockchain logging failed!")
+            print(f"   ERROR TYPE: {type(e).__name__}")
+            print(f"   ERROR DETAILS: {e}")
+            blockchain_tx_hash = f"Failed: {type(e).__name__}"
+            
+        # Return success as JSON
+        return jsonify({
+            "prediction": predicted_class.capitalize(),
+            "confidence": f"{confidence:.2f}%", # Added % sign for better display
+            "image_file": filename,
+            "blockchain_receipt": {
+                "userId": user_id,
+                "imageHash": file_hash,
+                "transactionHash": blockchain_tx_hash
+            }
+        }), 200
+
+    # If file type is not allowed
+    return jsonify({"error": "File type not allowed. Use PNG, JPG, or JPEG."}), 400
 
 # This allows running with `python app.py` as well
 if __name__ == "__main__":

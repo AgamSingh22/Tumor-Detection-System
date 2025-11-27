@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.0;
+pragma solidity 0.8.20; // Ensure this is the exact version 0.8.20
 
 /**
  * @title PredictionLogger
@@ -28,13 +28,6 @@ contract PredictionLogger {
         bytes32 transactionHash
     );
 
-    /**
-     * @dev Logs a new prediction record to the blockchain.
-     * @param _userId A unique identifier for the user.
-     * @param _fileHash The SHA-256 hash of the input image file.
-     * @param _predictionLabel The model's prediction result.
-     * @param _transactionHash The hash of the transaction itself.
-     */
     function logPrediction(
         string memory _userId,
         string memory _fileHash,
@@ -43,7 +36,6 @@ contract PredictionLogger {
     ) public {
         uint256 recordId = predictions.length;
 
-        // Create and store the new prediction record
         predictions.push(Prediction({
             userId: _userId,
             fileHash: _fileHash,
@@ -52,7 +44,6 @@ contract PredictionLogger {
             transactionHash: _transactionHash
         }));
 
-        // Emit an event to notify listeners of the new record
         emit PredictionLogged(
             recordId,
             _userId,
@@ -63,10 +54,6 @@ contract PredictionLogger {
         );
     }
 
-    /**
-     * @dev Returns the total number of predictions logged.
-     * @return The count of all prediction records.
-     */
     function getPredictionCount() public view returns (uint256) {
         return predictions.length;
     }

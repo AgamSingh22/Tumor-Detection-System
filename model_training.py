@@ -12,7 +12,7 @@ DATA_DIR = "brain-tumor-data"
 MODEL_SAVE_PATH = "brain_tumor_model.h5"
 IMAGE_SIZE = (150, 150)
 BATCH_SIZE = 42
-EPOCHS = 60
+EPOCHS = 30
 
 def setup_dataset():
     """
