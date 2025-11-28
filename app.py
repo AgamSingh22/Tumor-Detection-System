@@ -20,7 +20,7 @@ CONTRACT_INFO_PATH = "contract_info.json"
 
 # ⚠️ IMPORTANT: This private key MUST MATCH the one you used in deploy_contract.py
 # ⚠️ It must belong to an account on your CURRENTLY running Ganache instance.
-PRIVATE_KEY = "0x02672474afbff8028d509c00a398ef88c027ca68b7951279a4ba317a1ce4d5fa"
+PRIVATE_KEY = "0xfe1cfac8f2baaecb6aab41e8f9dd04260f34baf6e13ffd42c6e01ca39e1982e8"
 
 # --- Flask App Initialization ---
 app = Flask(__name__)

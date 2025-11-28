@@ -6,7 +6,7 @@ import os
 
 # --- Configuration ---
 GANACHE_URL = "http://127.0.0.1:8545"  # Default Ganache RPC server URL
-PRIVATE_KEY = "0x02672474afbff8028d509c00a398ef88c027ca68b7951279a4ba317a1ce4d5fa"
+PRIVATE_KEY = "0xfe1cfac8f2baaecb6aab41e8f9dd04260f34baf6e13ffd42c6e01ca39e1982e8"
 SOLC_VERSION = "0.8.20" # Explicitly setting the compiler version
 
 SOLIDITY_SOURCE_PATH = os.path.join("contracts", "PredictionLogger.sol")
